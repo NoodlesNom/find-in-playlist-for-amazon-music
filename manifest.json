@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Find in Playlist for Amazon Music",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Find the next song in an Amazon Music playlist by title or artist, including tracks that are not loaded yet.",
   "content_scripts": [
     {

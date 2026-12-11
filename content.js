@@ -324,11 +324,14 @@
       if (!node) return;
       if (node.nodeType === 3) {
         const t = nameText(node.nodeValue || '');
-        if (!t || isChromeToken(t) || /^\d+$/.test(t)) return;
+        if (!t || isChromeToken(t)) return;
         const el = node.parentElement || node.parentNode;
         const font = elementFont(el);
         const r = textRect(node, el);
         const left = r ? (r.left - (box.left || 0)) : 0;
+        // Only the small number at the far left is the track number. A song can
+        // be named with digits only (777, 1999), so other digit text is kept.
+        if (/^\d{1,4}$/.test(t) && isNumberColumn(font, left, box.width || 0)) return;
         const top = r ? (r.top - (box.top || 0)) : 0;
         out.push({
           text: t,
@@ -452,6 +455,13 @@
     return trackNumber(row);
   }
 
+  // Small text near the left edge of the row: where the track number sits.
+  function isNumberColumn(font, left, boxWidth) {
+    if (font && font.size && font.size > 13) return false;
+    const maxLeft = boxWidth > 200 ? Math.min(120, boxWidth * 0.15) : 80;
+    return left <= maxLeft;
+  }
+
   // Playlist order is the small integer at the far left of the row (12px).
   // These rows have no translateY / style.top, and the only hrefs are the
   // artist and the album, which repeat. The track number is the stable key.
@@ -466,7 +476,6 @@
         boxWidth = b.width || 0;
       }
     } catch (e) { return null; }
-    const maxLeft = boxWidth > 200 ? Math.min(120, boxWidth * 0.15) : 80;
     let best = null;
     let bestLeft = Infinity;
     const walk = (node) => {
@@ -476,10 +485,9 @@
         if (!/^\d{1,4}$/.test(t)) return;
         const el = node.parentElement || node.parentNode;
         const font = elementFont(el);
-        if (font.size && font.size > 13) return;
         const r = textRect(node, el);
         const left = r ? (r.left - boxLeft) : 0;
-        if (left > maxLeft) return;
+        if (!isNumberColumn(font, left, boxWidth)) return;
         const n = parseInt(t, 10);
         if (!Number.isFinite(n) || n <= 0) return;
         if (left < bestLeft) {
@@ -820,6 +828,9 @@
       const t = nameText(bits[i]).toLowerCase();
       if (t && t.indexOf(n) !== -1) return true;
     }
+    const ti = nameText(row && row.title).toLowerCase();
+    const ar = nameText(row && row.artist).toLowerCase();
+    if (ti && ar && ((ti + ' ' + ar).indexOf(n) !== -1 || (ar + ' ' + ti).indexOf(n) !== -1)) return true;
     return false;
   }
 
@@ -932,6 +943,11 @@
     const artist = nameText(track.artist).toLowerCase();
     if (title && title.indexOf(n) !== -1) return true;
     if (artist && artist.indexOf(n) !== -1) return true;
+    // "777 joji" or "joji 777": title and artist typed together.
+    if (title && artist) {
+      if ((title + ' ' + artist).indexOf(n) !== -1) return true;
+      if ((artist + ' ' + title).indexOf(n) !== -1) return true;
+    }
     return false;
   }
 
@@ -2014,7 +2030,7 @@
     btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'amps-btn';
-    btn.title = 'Find in playlist 1.1.0';
+    btn.title = 'Find in playlist 1.1.1';
     btn.setAttribute('aria-label', 'Find in playlist');
     btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15.5 L20 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';

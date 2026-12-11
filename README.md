@@ -1,6 +1,6 @@
 # Find in Playlist for Amazon Music
 
-A free Microsoft Edge extension that finds a song inside an Amazon Music playlist. Version 1.1.0.
+A free Microsoft Edge extension that finds a song inside an Amazon Music playlist. Version 1.1.1.
 
 It only runs on Amazon Music playlist pages. A floating button sits under the [Lyrics Translate & Romanize for Amazon Music](https://noodlesnom.github.io/lyrics-translate-for-amazon-music/) button. **Find next** searches for a case-insensitive substring of the title or artist, including songs that are not loaded yet. It scrolls the matching row into view and highlights the match. A song that has already been scrolled past is jumped to immediately when searched. After the last match, the next search starts over at the first match. The button hides when lyrics, the queue, or the Local Files playlist is open.
 

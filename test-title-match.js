@@ -228,5 +228,43 @@ assert(Math.round(amps.indexScrollTop(3, 9, 900)) === 300, 'index/last * maxScro
 assert(amps.pitchScrollTop(4, 50, 20) === 220, 'row height plus header');
 assert(amps.indexScrollTop(3, 0, 1000) === null, 'ratio needs a last index');
 
+// The mock text nodes above have no parent, so font and position are unknown.
+// Link them so the numeric-title rows below get real font sizes and positions.
+function linked(node) {
+  (function walk(n) {
+    (n.childNodes || []).forEach((k) => { k.parentElement = n; k.parentNode = n; walk(k); });
+  })(node);
+  return node;
+}
+
+// Numeric titles. A title that is only digits must not be mistaken for the track number.
+const seven = amps.parseRow(linked(wideRow('777 by Joji', [
+  elem('div', { style: { fontSize: '12px' }, rect: box(8, 30, 22, 14), kids: [text('12')] }),
+  elem('div', { style: { fontSize: '16px' }, rect: box(113, 8, 40, 19), kids: [text('777')] }),
+  elem('a', { kids: [elem('span', { style: { fontSize: '14px' }, rect: box(114, 33, 40, 18), kids: [text('Joji')] })] }),
+  elem('div', { style: { fontSize: '15px' }, rect: box(1012, 30, 40, 19), kids: [text('2:41')] })
+])));
+assert(seven.title === '777', 'numeric title ' + JSON.stringify(seven.title));
+assert(seven.artist === 'Joji', 'numeric title artist ' + JSON.stringify(seven.artist));
+assert(seven.index === 12, 'numeric title row keeps its track number ' + seven.index);
+assert(amps.matches(seven, '777') === true, 'row 777 matches 777');
+const sevenNoAria = amps.parseRow(linked(wideRow('', [
+  elem('div', { style: { fontSize: '12px' }, rect: box(8, 30, 22, 14), kids: [text('12')] }),
+  elem('div', { style: { fontSize: '16px' }, rect: box(113, 8, 40, 19), kids: [text('777')] }),
+  elem('a', { kids: [elem('span', { style: { fontSize: '14px' }, rect: box(114, 33, 40, 18), kids: [text('Joji')] })] })
+])));
+assert(sevenNoAria.title === '777' && sevenNoAria.artist === 'Joji', 'numeric title without aria ' + JSON.stringify(sevenNoAria.title));
+const numberOnly = amps.parseRow(linked(wideRow('1999 by Someone', [
+  elem('div', { style: { fontSize: '12px' }, rect: box(8, 30, 22, 14), kids: [text('4')] }),
+  elem('div', { style: { fontSize: '16px' }, rect: box(113, 8, 50, 19), kids: [text('1999')] }),
+  elem('a', { kids: [elem('span', { style: { fontSize: '14px' }, rect: box(114, 33, 70, 18), kids: [text('Someone')] })] })
+])));
+assert(numberOnly.title === '1999' && numberOnly.index === 4, 'four digit title ' + JSON.stringify(numberOnly.title) + ' ' + numberOnly.index);
+assert(amps.trackMatchesQuery({ title: '777', artist: 'Joji' }, '777') === true, 'catalog 777');
+assert(amps.trackMatchesQuery({ title: '777', artist: 'Joji' }, '777 joji') === true, 'catalog title + artist query');
+assert(amps.trackMatchesQuery({ title: '777', artist: 'Joji' }, 'joji 777') === true, 'catalog artist + title query');
+assert(amps.trackMatchesQuery({ title: 'Blinding Lights', artist: 'The Weeknd' }, 'xyz weeknd') === false, 'both words must be in the title or artist');
+assert(amps.matches(seven, '777 joji') === true, 'row title + artist query');
+
 console.log('ok');
 process.exit(0);
